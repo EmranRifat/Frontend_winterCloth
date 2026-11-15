@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NØRDEN ALPIN // Extreme Sub-Zero Outerwear & Alpine Essentials
 
-## Getting Started
+A modern, luxury, fully responsive winter clothing e-commerce platform built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Lucide Icons**, **Axios**, **React Hook Form**, **Zustand**, and **Next.js Image**.
 
-First, run the development server:
+The platform is designed with an alpine editorial aesthetic and engineered to interface seamlessly with a **FastAPI + PostgreSQL** backend.
 
+---
+
+## 1. Quick Start with Yarn
+
+### Install Dependencies
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+yarn install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Run the Development Server
+```bash
+yarn dev
+```
+Open **[http://localhost:3000](http://localhost:3000)** in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Build for Production
+```bash
+yarn build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Start the Production Server
+```bash
+yarn start
+```
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 2. Technology Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Framework**: Next.js 16 (App Router + Turbopack + Partial Prerendering)
+- **Package Manager**: **Yarn** (`yarn.lock` enabled)
+- **Language**: TypeScript 5 (Strict Mode)
+- **Styling**: Tailwind CSS v4 & Frosted Glass Utilities
+- **Icons**: Lucide React (`lucide-react`)
+- **State Management**: Zustand (`store/useCartStore.ts` & `store/useWishlistStore.ts`)
+- **Forms**: React Hook Form (`react-hook-form`)
+- **API Client**: Axios (`services/apiClient.ts`)
+- **Media**: Next.js `<Image />` component with Unsplash CDN remote patterns
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## 3. Key Pages & Routes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **`/`** - Editorial Home: Alpine Hero, Disciplines Grid, Featured Drop, Materials Lab (Interactive 4-layer diagram), Expedition Lookbook, Field Reports.
+- **`/shop`** - Comprehensive Catalog: Category filters, Gender filters, Price slider, In-stock toggle, Sort dropdown, and Live Search.
+- **`/shop/[slug]`** - Product Detail: Multi-angle gallery, Temperature rating (-40°C), Size selector with live inventory, Interactive Size Guide Matrix, Features/Materials/Care accordions, and Recommended pairings.
+- **`/cart`** - Dedicated Bag: Quantity controls, Free Shipping unlocked at $250 progress tracker, Promo code validator (`ARCTIC10`, `WINTER20`).
+- **`/checkout`** - Secure Dispatch Checkout: React Hook Form address & credit card validation with 256-bit SSL styling.
+- **`/checkout/success`** - Order Confirmed: Generated order ID, tracking number, printable invoice, and 4-stage fulfillment milestone tracker.
+- **`/wishlist`** - Saved Garments: Persistent favorites drawer and quick move-to-bag.
+- **`/about`** - Alpine Heritage: Brand story from Tromsø at 69°N, thermal science lab testing, and RDS down certification.
+- **`/contact`** - Expedition Concierge: Polar expedition advisory and sizing consultation form.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 4. FastAPI & PostgreSQL Backend Integration
+
+The frontend includes an Axios client configured in `services/apiClient.ts`.
+
+Configure your FastAPI URL in `.env.local`:
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+```
+
+### Expected Endpoints:
+- `GET /api/v1/products` - Filtered & paginated product catalog
+- `GET /api/v1/products/{slug}` - Single product details
+- `GET /api/v1/categories` - Product categories
+- `POST /api/v1/orders` - Order placement
+- `GET /api/v1/orders/{order_id}` - Order status tracking
+
+*Note: If the FastAPI server is offline during development, the frontend automatically falls back to rich mock data and local storage, ensuring full functionality out of the box.*

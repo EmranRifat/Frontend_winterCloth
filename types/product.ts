@@ -1,5 +1,7 @@
 export type GenderCategory = "men" | "women" | "kids" | "unisex";
 
+export type ProductStatus = "pending" | "active" | "rejected";
+
 export type ProductCategory =
   | GenderCategory
   | "parkas-down"
@@ -58,6 +60,7 @@ export interface Product {
   isBestSeller?: boolean;
   isFeatured?: boolean;
   inStock: boolean;
+  status?: ProductStatus;
   sku: string;
   weight?: string; // e.g. "780g"
 }

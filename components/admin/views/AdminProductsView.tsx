@@ -1,20 +1,111 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Plus, Search, ExternalLink } from "lucide-react";
-import { useAdminProductStore } from "@/store/useAdminProductStore";
+import {
+  Plus,
+  Search,
+  ExternalLink,
+  RefreshCw,
+  AlertCircle,
+  Trash2,
+  X,
+  Package,
+  Tag,
+  Layers,
+  ImageIcon,
+} from "lucide-react";
+import { useProducts } from "@/hooks/useProducts";
+import { deleteProductApi, updateProductStatusApi } from "@/lib/productApi";
 import { formatMoney } from "@/data/mockAdminData";
 import { useI18n } from "@/i18n/I18nProvider";
+import AdminProductsTable, {
+  FALLBACK_PRODUCT_IMG,
+  PRODUCT_STATUS_BADGE,
+} from "@/components/admin/tables/AdminProductsTable";
+import type { Product, ProductStatus } from "@/types/product";
 
 export default function AdminProductsView() {
   const { dict, localePath } = useI18n();
   const a = dict.admin;
-  const products = useAdminProductStore((state) => state.products);
+
+  // Fetch strictly from live DB API (/api/product) — no mock fallback data
+  const { allProducts: apiProducts, loading, error, refetch } = useProducts();
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [productCategoryFilter, setProductCategoryFilter] =
-    useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | ProductStatus>(
+    "all"
+  );
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(
+    null
+  );
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const products = useMemo<Product[]>(() => {
+    return [...apiProducts].sort((first, second) => {
+      const firstRank = (first.status ?? "active") === "pending" ? 0 : 1;
+      const secondRank = (second.status ?? "active") === "pending" ? 0 : 1;
+      if (firstRank !== secondRank) return firstRank - secondRank;
+      return Number(second.id) - Number(first.id);
+    });
+  }, [apiProducts]);
+
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.id === selectedProductId) ?? null,
+    [products, selectedProductId]
+  );
+
+  // Close details modal on Escape
+  useEffect(() => {
+    if (!selectedProductId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedProductId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedProductId]);
+
+  const handleStatusUpdate = async (
+    product: Product,
+    nextStatus: ProductStatus
+  ) => {
+    setActionError(null);
+    setBusyId(product.id);
+    try {
+      await updateProductStatusApi(product.id, nextStatus);
+      await refetch();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Failed to update product status."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteProduct = async (product: Product) => {
+    const confirmed = window.confirm(
+      `Delete "${product.name}" (ID #${product.id})? This cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setActionError(null);
+    setBusyId(product.id);
+    try {
+      await deleteProductApi(product.id);
+      if (selectedProductId === product.id) {
+        setSelectedProductId(null);
+      }
+      await refetch();
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Failed to delete product."
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const filteredProducts = products.filter((prod) => {
     const query = searchQuery.toLowerCase();
@@ -22,19 +113,20 @@ export default function AdminProductsView() {
       prod.name.toLowerCase().includes(query) ||
       prod.sku.toLowerCase().includes(query) ||
       prod.categoryName.toLowerCase().includes(query);
-    const matchesCat =
-      productCategoryFilter === "all" ||
-      prod.category === productCategoryFilter ||
-      prod.gender === productCategoryFilter;
-    return matchesSearch && matchesCat;
+    const prodStatus: ProductStatus = prod.status ?? "active";
+    const matchesStatus = statusFilter === "all" || prodStatus === statusFilter;
+    return matchesSearch && matchesStatus;
   });
 
-  const filterLabels: Record<string, string> = {
-    all: dict.common.all,
-    men: dict.common.men,
-    women: dict.common.women,
-    kids: dict.common.kids,
-  };
+  const pendingCount = products.filter(
+    (p) => (p.status ?? "active") === "pending"
+  ).length;
+  const activeCount = products.filter(
+    (p) => (p.status ?? "active") === "active"
+  ).length;
+  const rejectedCount = products.filter(
+    (p) => (p.status ?? "active") === "rejected"
+  ).length;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -48,14 +140,47 @@ export default function AdminProductsView() {
           </h1>
         </div>
 
-        <Link
-          href={localePath("/admin/products/add")}
-          className="flex items-center justify-center gap-1.5 self-start rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-xs transition hover:bg-gray-800 sm:self-auto"
-        >
-          <Plus className="h-4 w-4" />
-          <span>{a.addNewProduct}</span>
-        </Link>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={loading}
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-700 shadow-xs transition hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
+            <span>Refresh</span>
+          </button>
+
+          <Link
+            href={localePath("/admin/products/add")}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white shadow-xs transition hover:bg-gray-800"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{a.addNewProduct}</span>
+          </Link>
+        </div>
       </div>
+
+      {(error || actionError) && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>{actionError || error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setActionError(null);
+              refetch();
+            }}
+            className="font-mono font-bold underline underline-offset-2 hover:text-rose-950 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-col items-center justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-xs sm:flex-row">
         <div className="relative w-full sm:w-72">
@@ -70,123 +195,250 @@ export default function AdminProductsView() {
         </div>
 
         <div className="flex items-center gap-2 self-stretch overflow-x-auto sm:self-auto">
-          <span className="font-mono text-xs text-gray-500">
-            {a.filterLabel}
-          </span>
-          {["all", "men", "women", "kids"].map((cat) => (
+          <span className="font-mono text-xs text-gray-500">Status:</span>
+          {(
+            [
+              { key: "all", label: `${dict.common.all} (${products.length})` },
+              { key: "pending", label: `Pending (${pendingCount})` },
+              { key: "active", label: `Active (${activeCount})` },
+              ...(rejectedCount > 0
+                ? [
+                    {
+                      key: "rejected" as const,
+                      label: `Rejected (${rejectedCount})`,
+                    },
+                  ]
+                : []),
+            ] as const
+          ).map((tab) => (
             <button
-              key={cat}
+              key={tab.key}
               type="button"
-              onClick={() => setProductCategoryFilter(cat)}
-              className={`rounded-lg px-3 py-1.5 font-mono text-xs uppercase transition ${
-                productCategoryFilter === cat
+              onClick={() => setStatusFilter(tab.key)}
+              className={`rounded-lg px-3 py-1.5 font-mono text-xs uppercase transition cursor-pointer ${
+                statusFilter === tab.key
                   ? "bg-gray-900 font-bold text-white"
                   : "bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900"
               }`}
             >
-              {filterLabels[cat]}
+              {tab.label}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-gray-200 bg-gray-100 font-mono text-[11px] uppercase text-gray-600">
-              <tr>
-                <th className="px-4 py-3.5">{a.colProduct}</th>
-                <th className="px-4 py-3.5">{a.colSku}</th>
-                <th className="px-4 py-3.5">{a.colCategory}</th>
-                <th className="px-4 py-3.5">{a.colPrice}</th>
-                <th className="px-4 py-3.5">{a.colStock}</th>
-                <th className="px-4 py-3.5 text-right">{a.colAction}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {filteredProducts.length === 0 ? (
-                <tr className="bg-white">
-                  <td
-                    colSpan={6}
-                    className="px-4 py-10 text-center font-mono text-gray-500"
-                  >
-                    {a.noProductsMatch}
-                  </td>
-                </tr>
-              ) : (
-                filteredProducts.map((product) => {
-                  const totalStock = product.variants.reduce(
-                    (sum, v) => sum + v.stock,
-                    0
-                  );
+      <AdminProductsTable
+        products={filteredProducts}
+        loading={loading}
+        hasAnyProducts={products.length > 0}
+        busyId={busyId}
+        onRowClick={(product) => setSelectedProductId(product.id)}
+        onStatusUpdate={handleStatusUpdate}
+        onDelete={handleDeleteProduct}
+      />
 
-                  return (
-                    <tr
-                      key={product.id}
-                      className="transition odd:bg-white even:bg-gray-50/50 hover:bg-gray-100/60"
+      {/* Product Details Modal */}
+      {selectedProduct &&
+        (() => {
+          const modalStatus: ProductStatus = selectedProduct.status ?? "active";
+          const modalStatusStyle = PRODUCT_STATUS_BADGE[modalStatus];
+          const modalStock = selectedProduct.variants.reduce(
+            (sum, v) => sum + v.stock,
+            0
+          );
+          const isModalBusy = busyId === selectedProduct.id;
+
+          return (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="product-details-title"
+              onClick={() => setSelectedProductId(null)}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
+              >
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-xs">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-xs font-bold uppercase text-slate-400">
+                      Product #{selectedProduct.id}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase ${modalStatusStyle.className}`}
                     >
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
-                            <Image
-                              src={product.thumbnail}
-                              alt={product.name}
-                              fill
-                              unoptimized
-                              sizes="44px"
-                              className="object-cover"
-                            />
-                          </div>
-                          <div>
-                            <p className="font-semibold text-gray-900">
-                              {product.name}
-                            </p>
-                            <p className="font-mono text-[10px] uppercase text-gray-500">
-                              {product.gender} · {product.temperatureRating}
-                            </p>
-                          </div>
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${modalStatusStyle.dot}`}
+                      />
+                      {modalStatusStyle.label}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProductId(null)}
+                    aria-label="Close modal"
+                    className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <div className="space-y-6 p-6">
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-5">
+                    <div className="sm:col-span-2">
+                      <div className="aspect-square w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={selectedProduct.thumbnail || FALLBACK_PRODUCT_IMG}
+                          alt={selectedProduct.name}
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_PRODUCT_IMG;
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col justify-between space-y-4 sm:col-span-3">
+                      <div>
+                        <h2
+                          id="product-details-title"
+                          className="text-xl font-bold text-slate-950"
+                        >
+                          {selectedProduct.name}
+                        </h2>
+                        <p className="mt-1 font-mono text-2xl font-black text-slate-900">
+                          {formatMoney(selectedProduct.price)}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                          <span className="flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
+                            <Tag className="h-3 w-3" /> SKU
+                          </span>
+                          <p className="mt-1 font-mono font-bold text-slate-800">
+                            {selectedProduct.sku}
+                          </p>
                         </div>
-                      </td>
-                      <td className="px-4 py-3.5 font-mono text-gray-700">
-                        {product.sku}
-                      </td>
-                      <td className="px-4 py-3.5 text-gray-700">
-                        {product.categoryName}
-                      </td>
-                      <td className="px-4 py-3.5 font-mono font-bold text-gray-900">
-                        {formatMoney(product.price)}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span
-                          className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${
-                            product.inStock && totalStock > 0
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                              : "border-rose-200 bg-rose-50 text-rose-700"
-                          }`}
-                        >
-                          {product.inStock && totalStock > 0
-                            ? `${totalStock} ${dict.common.inStock}`
-                            : dict.common.outOfStock}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <Link
-                          href={localePath(`/shop/${product.slug}`)}
-                          target="_blank"
-                          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-mono text-[11px] text-gray-700 transition hover:border-gray-300 hover:bg-gray-100 hover:text-gray-950"
-                        >
-                          <span>{dict.common.view}</span>
-                          <ExternalLink className="h-3 w-3" />
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                          <span className="flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
+                            <Layers className="h-3 w-3" /> Category
+                          </span>
+                          <p className="mt-1 font-semibold text-slate-800">
+                            {selectedProduct.categoryName}
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                          <span className="flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
+                            <Package className="h-3 w-3" /> Stock
+                          </span>
+                          <p className="mt-1 font-mono font-bold text-slate-800">
+                            {modalStock} units (
+                            {selectedProduct.inStock && modalStock > 0
+                              ? dict.common.inStock
+                              : dict.common.outOfStock}
+                            )
+                          </p>
+                        </div>
+
+                        <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                          <span className="flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-400">
+                            <ImageIcon className="h-3 w-3" /> Image Source
+                          </span>
+                          <a
+                            href={selectedProduct.thumbnail}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 block truncate font-mono text-[11px] text-sky-700 underline underline-offset-2 hover:text-sky-900"
+                          >
+                            Open image
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Description
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+                      {selectedProduct.description || "No description provided."}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Update Status
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {(
+                        ["pending", "active", "rejected"] as ProductStatus[]
+                      ).map((statusOption) => {
+                        const isCurrent = modalStatus === statusOption;
+                        const optStyle = PRODUCT_STATUS_BADGE[statusOption];
+                        return (
+                          <button
+                            key={statusOption}
+                            type="button"
+                            disabled={isModalBusy || isCurrent}
+                            onClick={() =>
+                              handleStatusUpdate(selectedProduct, statusOption)
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 font-mono text-xs font-bold uppercase transition disabled:cursor-default cursor-pointer ${
+                              isCurrent
+                                ? `${optStyle.className} ring-2 ring-slate-900/15`
+                                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${optStyle.dot}`}
+                            />
+                            <span>{optStyle.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-4">
+                  <button
+                    type="button"
+                    disabled={isModalBusy}
+                    onClick={() => handleDeleteProduct(selectedProduct)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete Product</span>
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={localePath(`/shop/${selectedProduct.slug}`)}
+                      target="_blank"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+                    >
+                      <span>{dict.common.view}</span>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedProductId(null)}
+                      className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
     </div>
   );
 }

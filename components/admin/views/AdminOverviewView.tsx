@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { INITIAL_ORDERS, formatMoney } from "@/data/mockAdminData";
 import { useAdminProductStore } from "@/store/useAdminProductStore";
+import { useProducts } from "@/hooks/useProducts";
 import { useI18n } from "@/i18n/I18nProvider";
 
 const STATUS_STYLE: Record<string, { badge: string; dot: string; bar: string }> = {
@@ -72,7 +73,12 @@ function getInitials(name: string) {
 export default function AdminOverviewView() {
   const { dict, localePath } = useI18n();
   const a = dict.admin;
-  const products = useAdminProductStore((state) => state.products);
+  const storeProducts = useAdminProductStore((state) => state.products);
+  const { allProducts: apiProducts, isLiveApi } = useProducts({
+    initialProducts: storeProducts,
+    fallbackProducts: storeProducts,
+  });
+  const products = isLiveApi ? apiProducts : storeProducts;
   const [chartRange, setChartRange] = useState<"7d" | "30d">("7d");
 
   const lowStockCount = products.filter((p) => {

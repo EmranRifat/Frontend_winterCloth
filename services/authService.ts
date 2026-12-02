@@ -15,16 +15,17 @@ function setAdminCookie(token: string) {
 function getAdminCookie(): string | null {
   if (typeof document === "undefined") return null;
   const match = document.cookie
-    .split("; ")
+    .split(";")
+    .map((row) => row.trim())
     .find((row) => row.startsWith(`${ADMIN_SESSION_COOKIE}=`));
   return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
 }
 
 function clearAdminCookie() {
   if (typeof document !== "undefined") {
-    document.cookie = `${ADMIN_SESSION_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    document.cookie = `${ADMIN_SESSION_COOKIE}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=lax`;
     // Also clear any legacy cookie from previous sessions
-    document.cookie = `admin_session=; path=/; max-age=0; samesite=lax`;
+    document.cookie = `admin_session=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; samesite=lax`;
   }
 }
 
@@ -134,6 +135,11 @@ export const authService = {
       if (typeof window !== "undefined") {
         localStorage.setItem("auth_token", response.data.token);
         localStorage.setItem("auth_user", JSON.stringify(response.data.user));
+        if (response.data.user.role === "admin") {
+          setAdminCookie(ADMIN_SESSION_TOKEN);
+        } else {
+          clearAdminCookie();
+        }
       }
       return response.data;
     } catch {
@@ -158,6 +164,7 @@ export const authService = {
       if (typeof window !== "undefined") {
         localStorage.setItem("auth_token", mockResponse.token);
         localStorage.setItem("auth_user", JSON.stringify(mockUser));
+        clearAdminCookie();
       }
 
       return mockResponse;
@@ -179,17 +186,13 @@ export const authService = {
   },
 
   /**
-   * Verify active admin session (strictly validates exact cookie token + admin user)
+   * Verify active admin session (validates cookie token + admin user role)
    */
   isAdminAuthenticated(): boolean {
     if (typeof window === "undefined") return false;
     const cookieToken = getAdminCookie();
     const user = this.getCurrentUser();
-    return (
-      cookieToken === ADMIN_SESSION_TOKEN &&
-      user?.role === "admin" &&
-      user?.email?.toLowerCase() === DEMO_ADMIN_EMAIL
-    );
+    return cookieToken === ADMIN_SESSION_TOKEN && user?.role === "admin";
   },
 
   /**

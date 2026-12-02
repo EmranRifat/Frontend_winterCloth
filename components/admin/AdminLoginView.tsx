@@ -52,10 +52,14 @@ function AdminLoginContent() {
       await authService.loginAdmin(email, password);
 
       const redirectTarget = searchParams.get("redirect");
-      const safeTarget =
-        redirectTarget && redirectTarget.startsWith("/")
-          ? redirectTarget
-          : localePath("/admin");
+      const isSafeRedirect =
+        Boolean(redirectTarget) &&
+        redirectTarget!.startsWith("/") &&
+        !redirectTarget!.startsWith("//") &&
+        !redirectTarget!.includes("/admin/login");
+      const safeTarget = isSafeRedirect
+        ? redirectTarget!
+        : localePath("/admin");
 
       window.location.replace(safeTarget);
     } catch (err) {

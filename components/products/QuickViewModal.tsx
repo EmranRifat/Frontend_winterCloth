@@ -82,21 +82,24 @@ function QuickViewContent({
 
           <div className="grid grid-cols-1 md:grid-cols-2">
             <div className="bg-slate-50 p-6 flex flex-col justify-between">
-              <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-white shadow-sm border border-slate-200/60">
+              <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200/60">
                 <Image
                   src={selectedImage}
                   alt={product.name}
                   fill
+                  unoptimized
                   sizes="(max-width: 768px) 100vw, 50vw"
-                  className="object-cover"
+                  className="object-cover object-center"
                 />
 
-                <div className="absolute top-3 left-3">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-950/90 text-white backdrop-blur-md">
-                    <ThermometerSnowflake className="w-3.5 h-3.5 text-sky-400" />
-                    {product.temperatureRating}
-                  </span>
-                </div>
+                {product.temperatureRating && (
+                  <div className="absolute top-3 left-3">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-950/90 text-white backdrop-blur-md">
+                      <ThermometerSnowflake className="w-3.5 h-3.5 text-sky-400" />
+                      {product.temperatureRating}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {product.images.length > 1 && (
@@ -116,8 +119,9 @@ function QuickViewContent({
                         src={img}
                         alt={`${product.name} thumb ${idx}`}
                         fill
+                        unoptimized
                         sizes="64px"
-                        className="object-cover"
+                        className="object-cover object-center"
                       />
                     </button>
                   ))}

@@ -2,9 +2,9 @@
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { SlidersHorizontal, X, ArrowUpDown } from "lucide-react";
+import { SlidersHorizontal, X, ArrowUpDown, RefreshCw, AlertCircle } from "lucide-react";
 import { Product, ProductCategory } from "@/types/product";
-import { productService } from "@/services/productService";
+import { useProducts } from "@/hooks/useProducts";
 import ProductGrid from "@/components/products/ProductGrid";
 import ProductFilters, { FilterState } from "@/components/products/ProductFilters";
 import QuickViewModal from "@/components/products/QuickViewModal";
@@ -18,8 +18,6 @@ function ShopContent() {
   const initialCategory = (searchParams.get("category") as ProductCategory) || "all";
   const initialSearch = searchParams.get("search") || "";
 
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
@@ -42,27 +40,16 @@ function ShopContent() {
     }));
   }, [searchParams]);
 
-  useEffect(() => {
-    async function fetchProducts() {
-      setLoading(true);
-      try {
-        const response = await productService.getProducts({
-          category: filters.category,
-          gender: filters.gender,
-          maxPrice: filters.maxPrice,
-          inStockOnly: filters.inStockOnly,
-          sortBy: filters.sortBy,
-          search: filters.search,
-        });
-        setProducts(response.items);
-      } catch (err) {
-        console.error("Failed to load products:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchProducts();
-  }, [filters]);
+  const { products, loading, error, refetch } = useProducts({
+    filters: {
+      category: filters.category,
+      gender: filters.gender,
+      maxPrice: filters.maxPrice,
+      inStockOnly: filters.inStockOnly,
+      sortBy: filters.sortBy,
+      search: filters.search,
+    },
+  });
 
   const handleResetFilters = () => {
     setFilters({
@@ -241,7 +228,24 @@ function ShopContent() {
             />
           </div>
 
-          <div className="lg:col-span-9">
+          <div className="lg:col-span-9 space-y-6">
+            {error && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-xs text-rose-800">
+                <div className="flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl bg-rose-700 px-3.5 py-2 font-semibold text-white hover:bg-rose-800 transition"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
+              </div>
+            )}
+
             <ProductGrid
               products={products}
               isLoading={loading}

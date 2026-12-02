@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -18,6 +18,8 @@ import { useI18n } from "@/i18n/I18nProvider";
 import { stripLocaleFromPath } from "@/i18n/config";
 import LanguageSwitcher from "./LanguageSwitcher";
 
+const emptySubscribe = () => () => {};
+
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -29,9 +31,18 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const totalCartItems = useCartStore((state) => state.getTotalItems());
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  const rawCartItems = useCartStore((state) => state.getTotalItems());
   const openCart = useCartStore((state) => state.openCart);
-  const wishlistItems = useWishlistStore((state) => state.items);
+  const rawWishlistCount = useWishlistStore((state) => state.items.length);
+
+  const totalCartItems = isHydrated ? rawCartItems : 0;
+  const wishlistCount = isHydrated ? rawWishlistCount : 0;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -146,9 +157,9 @@ export default function Navbar() {
                 aria-label={dict.navbar.wishlist}
               >
                 <Heart className="w-5 h-5" />
-                {wishlistItems.length > 0 && (
+                {wishlistCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-slate-900 text-white text-[10px] font-bold flex items-center justify-center">
-                    {wishlistItems.length}
+                    {wishlistCount}
                   </span>
                 )}
               </Link>
@@ -312,7 +323,7 @@ export default function Navbar() {
                 >
                   <Heart className="w-4 h-4" />
                   <span>
-                    {dict.navbar.wishlist} ({wishlistItems.length})
+                    {dict.navbar.wishlist} ({wishlistCount})
                   </span>
                 </Link>
                 <Link

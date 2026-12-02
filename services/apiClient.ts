@@ -1,11 +1,11 @@
 import axios, { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from "axios";
 
 /**
- * REST API client configured for FastAPI & PostgreSQL backend.
- * Base URL defaults to process.env.NEXT_PUBLIC_API_URL or local FastAPI dev server (http://localhost:8000/api/v1).
+ * REST API client configured for the Go Fiber backend.
+ * Base URL defaults to process.env.NEXT_PUBLIC_API_URL or http://127.0.0.1:3001.
  */
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080";
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

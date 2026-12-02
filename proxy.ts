@@ -58,7 +58,12 @@ export function proxy(request: NextRequest) {
   }
 
   // If already logged in as admin and visiting /admin/login, redirect to /admin
-  if (normalizedBase === "/admin/login" && hasAdminSession) {
+  // unless we were explicitly sent here to reset a stale/expired client session.
+  const isSessionReset =
+    request.nextUrl.searchParams.get("session") === "expired" ||
+    request.nextUrl.searchParams.get("session") === "logged_out";
+
+  if (normalizedBase === "/admin/login" && hasAdminSession && !isSessionReset) {
     const adminUrl = request.nextUrl.clone();
     adminUrl.pathname = `/${activeLocale}/admin`;
     adminUrl.search = "";
@@ -69,6 +74,14 @@ export function proxy(request: NextRequest) {
 
   if (pathnameLocale) {
     const response = NextResponse.next();
+    if (normalizedBase === "/admin/login" && isSessionReset) {
+      response.cookies.set(ADMIN_SESSION_COOKIE, "", {
+        path: "/",
+        maxAge: 0,
+        sameSite: "lax",
+      });
+      response.headers.set("Cache-Control", "no-store, max-age=0");
+    }
     if (isProtectedAdminPath(normalizedBase)) {
       response.headers.set("Cache-Control", "no-store, max-age=0");
     }
@@ -97,6 +110,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|assets|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
+    "/((?!api|_next/static|_next/image|assets|\\.well-known|favicon.ico|sitemap.xml|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|map|woff2?)$).*)",
   ],
 };

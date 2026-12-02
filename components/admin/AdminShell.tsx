@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import AdminHeader from "./AdminHeader";
 import AdminSidebar from "./AdminSidebar";
@@ -34,10 +34,14 @@ export default function AdminShell({
   const pathname = usePathname();
   const { localePath } = useI18n();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const redirectingRef = useRef(false);
 
   useEffect(() => {
-    if (!authService.isAdminAuthenticated()) {
-      const target = `${localePath("/admin/login")}?redirect=${encodeURIComponent(
+    if (!redirectingRef.current && !authService.isAdminAuthenticated()) {
+      redirectingRef.current = true;
+      // Clear stale admin cookie/storage before redirecting to prevent a redirect loop with proxy.ts
+      authService.logout();
+      const target = `${localePath("/admin/login")}?session=expired&redirect=${encodeURIComponent(
         pathname || localePath("/admin")
       )}`;
       window.location.replace(target);

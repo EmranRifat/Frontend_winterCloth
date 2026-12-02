@@ -68,9 +68,13 @@ export default async function RootLayout({
   return (
     <html
       lang={lang}
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${hindSiliguri.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50 text-slate-900 selection:bg-sky-500 selection:text-slate-950">
+      <body
+        suppressHydrationWarning
+        className="min-h-full flex flex-col bg-slate-50 text-slate-900 selection:bg-sky-500 selection:text-slate-950"
+      >
         <I18nProvider locale={lang} dict={dict}>
           <StoreLayout>{children}</StoreLayout>
         </I18nProvider>

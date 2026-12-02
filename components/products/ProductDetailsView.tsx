@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -23,6 +23,8 @@ import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { useI18n } from "@/i18n/I18nProvider";
 import ProductCard from "./ProductCard";
+
+const emptySubscribe = () => () => {};
 
 interface ProductDetailsViewProps {
   product: Product;
@@ -50,9 +52,14 @@ export default function ProductDetailsView({
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [activeAccordion, setActiveAccordion] = useState<string>("features");
 
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const addItem = useCartStore((state) => state.addItem);
   const { isInWishlist, toggleWishlist } = useWishlistStore();
-  const isFavorited = isInWishlist(product.id);
+  const isFavorited = isHydrated && isInWishlist(product.id);
 
   const currentVariant = product.variants.find(
     (v) => v.size === selectedSize && v.colorName === selectedColor.name
@@ -96,22 +103,25 @@ export default function ProductDetailsView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/80 shadow-sm">
           {/* Left Column: Image Gallery */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="relative aspect-[4/5] sm:aspect-[1/1] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-100 shadow-sm">
+            <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-100 shadow-sm">
               <Image
                 src={selectedImage}
                 alt={product.name}
                 fill
+                unoptimized
                 priority
                 sizes="(max-width: 1024px) 100vw, 60vw"
-                className="object-cover transition-all duration-500"
+                className="object-cover object-center transition-all duration-500"
               />
 
-              <div className="absolute top-4 left-4">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-950/90 text-white backdrop-blur-md shadow-md">
-                  <ThermometerSnowflake className="w-4 h-4 text-sky-400" />
-                  {product.temperatureRating}
-                </span>
-              </div>
+              {product.temperatureRating && (
+                <div className="absolute top-4 left-4">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-slate-950/90 text-white backdrop-blur-md shadow-md">
+                    <ThermometerSnowflake className="w-4 h-4 text-sky-400" />
+                    {product.temperatureRating}
+                  </span>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -144,8 +154,9 @@ export default function ProductDetailsView({
                       src={img}
                       alt={`${product.name} angle ${idx + 1}`}
                       fill
+                      unoptimized
                       sizes="150px"
-                      className="object-cover"
+                      className="object-cover object-center"
                     />
                   </button>
                 ))}
@@ -356,7 +367,7 @@ export default function ProductDetailsView({
                       <>
                         <ShoppingBag className="w-4 h-4 text-sky-400" />
                         <span>
-                          {p.equipNow} • ${product.price * quantity}
+                          {p.equipNow} • ${Number((product.price * quantity).toFixed(2))}
                         </span>
                       </>
                     )}

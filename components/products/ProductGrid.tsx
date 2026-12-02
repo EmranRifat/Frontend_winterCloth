@@ -27,7 +27,7 @@ export default function ProductGrid({
             key={i}
             className="bg-white rounded-2xl p-4 border border-slate-100 space-y-4 animate-pulse"
           >
-            <div className="aspect-[3/4] bg-slate-200 rounded-xl w-full" />
+            <div className="aspect-[4/3] bg-slate-200 rounded-xl w-full" />
             <div className="space-y-2">
               <div className="h-4 bg-slate-200 rounded w-1/3" />
               <div className="h-5 bg-slate-200 rounded w-4/5" />

@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Flame } from "lucide-react";
 import { Product } from "@/types/product";
+import { useProducts } from "@/hooks/useProducts";
 import ProductGrid from "@/components/products/ProductGrid";
 import QuickViewModal from "@/components/products/QuickViewModal";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -17,7 +18,14 @@ export default function FeaturedSection({ products }: FeaturedSectionProps) {
   const [activeTab, setActiveTab] = useState<"all" | "subzero" | "knitwear" | "new">("all");
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
-  const filteredProducts = products.filter((p) => {
+  const { products: dynamicProducts, loading } = useProducts({
+    initialProducts: products,
+    fallbackProducts: products,
+  });
+
+  const sourceProducts = dynamicProducts.length > 0 ? dynamicProducts : products;
+
+  const filteredProducts = sourceProducts.filter((p) => {
     if (activeTab === "subzero") return p.category === "parkas-down";
     if (activeTab === "knitwear") return p.category === "knitwear-cashmere";
     if (activeTab === "new") return p.isNewArrival;
@@ -88,6 +96,7 @@ export default function FeaturedSection({ products }: FeaturedSectionProps) {
 
         <ProductGrid
           products={filteredProducts}
+          isLoading={loading && sourceProducts.length === 0}
           onQuickView={(prod) => setQuickViewProduct(prod)}
         />
 

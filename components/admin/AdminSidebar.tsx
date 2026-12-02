@@ -58,7 +58,7 @@ export default function AdminSidebar({
   const handleLogout = () => {
     authService.logout();
     if (onClose) onClose();
-    window.location.replace(localePath("/admin/login"));
+    window.location.replace(`${localePath("/admin/login")}?session=logged_out`);
   };
 
   const sections: SidebarSection[] = [

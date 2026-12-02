@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingBag, Check, ThermometerSnowflake, Eye } from "lucide-react";
+import { Heart, ShoppingBag, Check, ThermometerSnowflake, Eye, ImageOff } from "lucide-react";
 import { Product } from "@/types/product";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
 import { useI18n } from "@/i18n/I18nProvider";
+
+const emptySubscribe = () => () => { };
 
 interface ProductCardProps {
   product: Product;
@@ -21,10 +23,16 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
   const [selectedColor, setSelectedColor] = useState(product.availableColors[0]);
   const [isHovered, setIsHovered] = useState(false);
   const [addedRecently, setAddedRecently] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const addItem = useCartStore((state) => state.addItem);
   const { isInWishlist, toggleWishlist } = useWishlistStore();
-  const isFavorited = isInWishlist(product.id);
+  const isFavorited = isHydrated && isInWishlist(product.id);
 
   const defaultSize = product.availableSizes[1] || product.availableSizes[0] || "M";
 
@@ -62,16 +70,33 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
       onMouseLeave={() => setIsHovered(false)}
     >
       {/* Product Image Stage */}
-      <div className="relative aspect-[3/4] w-full bg-slate-100 overflow-hidden">
-        <Link href={localePath(`/shop/${product.slug}`)} className="block w-full h-full">
-          <Image
-            src={displayImage}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-          />
+      <div className="relative aspect-[4/3] w-full bg-slate-100 overflow-hidden">
+        <Link
+          href={localePath(`/shop/${product.slug}`)}
+          className="relative block w-full h-full"
+        >
+          {displayImage && !imgFailed ? (
+            <Image
+              src={displayImage}
+              alt={product.name}
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              onError={() => setImgFailed(true)}
+              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-100 to-slate-200 p-4 text-center text-slate-400">
+              <ImageOff className="h-8 w-8 text-slate-400" />
+              <span className="line-clamp-2 font-serif text-xs font-semibold text-slate-600">
+                {product.name}
+              </span>
+            </div>
+          )}
         </Link>
+
+        {/* Subtle hover bottom scrim for action bar contrast */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/45 via-slate-950/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
         {/* Badges Overlay */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
@@ -98,11 +123,10 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
           type="button"
           onClick={handleWishlistToggle}
           aria-label={isFavorited ? p.removeFromWishlist : p.addToWishlist}
-          className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all duration-200 ${
-            isFavorited
+          className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all duration-200 ${isFavorited
               ? "bg-rose-50 text-rose-500 shadow-sm"
               : "bg-white/80 text-slate-700 hover:text-slate-900 hover:bg-white"
-          }`}
+            }`}
         >
           <Heart className={`w-4 h-4 ${isFavorited ? "fill-rose-500" : ""}`} />
         </button>
@@ -124,11 +148,10 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
             type="button"
             onClick={handleQuickAdd}
             disabled={addedRecently || !product.inStock}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 ${
-              addedRecently
+            className={`flex-1 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 ${addedRecently
                 ? "bg-emerald-600 text-white"
                 : "bg-slate-950 hover:bg-slate-800 text-white"
-            }`}
+              }`}
           >
             {addedRecently ? (
               <>
@@ -161,11 +184,10 @@ export default function ProductCard({ product, onQuickView }: ProductCardProps) 
                     type="button"
                     title={c.name}
                     onClick={() => setSelectedColor(c)}
-                    className={`w-3 h-3 rounded-full border transition-all ${
-                      selectedColor.name === c.name
+                    className={`w-3 h-3 rounded-full border transition-all ${selectedColor.name === c.name
                         ? "ring-2 ring-slate-900 scale-110"
                         : "border-slate-300 hover:scale-105"
-                    }`}
+                      }`}
                     style={{ backgroundColor: c.hex }}
                   />
                 ))}

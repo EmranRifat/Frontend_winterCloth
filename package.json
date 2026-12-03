@@ -10,6 +10,7 @@
     "postinstall": "node -e \"try { const fs=require('fs'), p='./node_modules/@tailwindcss/turbopack/package.json'; if(fs.existsSync(p)){ const j=JSON.parse(fs.readFileSync(p)); j.exports['./*']='./*'; fs.writeFileSync(p, JSON.stringify(j, null, 2)); } } catch(e){}\""
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.4",
     "axios": "^1.21.1",
     "formik": "^2.4.9",
     "framer-motion": "^14.14.0",
@@ -19,6 +20,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
+    "react-toastify": "^11.2.0",
     "swiper": "^14.4.0",
     "yup": "^1.7.1",
     "zustand": "^5.1.0"

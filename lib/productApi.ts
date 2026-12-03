@@ -51,6 +51,9 @@ export interface ApiProductListResponse {
   success?: boolean;
   count?: number;
   total?: number;
+  page?: number;
+  limit?: number;
+  total_pages?: number;
   data?: ApiProductItem[];
   items?: ApiProductItem[];
   products?: ApiProductItem[];

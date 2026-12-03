@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { toast } from "react-toastify";
 import {
   Plus,
   Search,
@@ -15,7 +16,7 @@ import {
   Layers,
   ImageIcon,
 } from "lucide-react";
-import { useProducts } from "@/hooks/useProducts";
+import { useGetProductsData } from "@/hooks/useProducts";
 import { deleteProductApi, updateProductStatusApi } from "@/lib/productApi";
 import { formatMoney } from "@/data/mockAdminData";
 import { useI18n } from "@/i18n/I18nProvider";
@@ -29,10 +30,10 @@ export default function AdminProductsView() {
   const { dict, localePath } = useI18n();
   const a = dict.admin;
 
-  // Fetch strictly from live DB API (/api/product) — no mock fallback data
-  const { allProducts: apiProducts, loading, error, refetch } = useProducts();
-
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(5);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | ProductStatus>(
     "all"
   );
@@ -42,14 +43,36 @@ export default function AdminProductsView() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const products = useMemo<Product[]>(() => {
-    return [...apiProducts].sort((first, second) => {
-      const firstRank = (first.status ?? "active") === "pending" ? 0 : 1;
-      const secondRank = (second.status ?? "active") === "pending" ? 0 : 1;
-      if (firstRank !== secondRank) return firstRank - secondRank;
-      return Number(second.id) - Number(first.id);
-    });
-  }, [apiProducts]);
+  // Debounce search input before hitting backend ?q=...
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Fetch paginated products directly from backend GET /api/product?q=&status=&page=&limit=
+  const {
+    data: productsResponse,
+    isLoading,
+    isFetching,
+    refetch,
+  } = useGetProductsData(undefined, {
+    q: debouncedSearch || undefined,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    page,
+    limit,
+  });
+
+  const error =
+    productsResponse?.status === "failed" ? productsResponse.message : null;
+  const products = useMemo(
+    () => productsResponse?.products_data ?? [],
+    [productsResponse]
+  );
+  const total = productsResponse?.total ?? 0;
+  const totalPages = productsResponse?.total_pages ?? 1;
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.id === selectedProductId) ?? null,
@@ -66,6 +89,16 @@ export default function AdminProductsView() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedProductId]);
 
+  const handleStatusFilterChange = (next: "all" | ProductStatus) => {
+    setStatusFilter(next);
+    setPage(1);
+  };
+
+  const handleLimitChange = (nextLimit: number) => {
+    setLimit(nextLimit);
+    setPage(1);
+  };
+
   const handleStatusUpdate = async (
     product: Product,
     nextStatus: ProductStatus
@@ -75,10 +108,12 @@ export default function AdminProductsView() {
     try {
       await updateProductStatusApi(product.id, nextStatus);
       await refetch();
+      toast.success(`"${product.name}" status updated to ${nextStatus}.`);
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to update product status."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to update product status.";
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
@@ -97,36 +132,21 @@ export default function AdminProductsView() {
       if (selectedProductId === product.id) {
         setSelectedProductId(null);
       }
-      await refetch();
+      if (products.length === 1 && page > 1) {
+        setPage((prev) => prev - 1);
+      } else {
+        await refetch();
+      }
+      toast.success(`"${product.name}" deleted successfully.`);
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to delete product."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to delete product.";
+      setActionError(msg);
+      toast.error(msg);
     } finally {
       setBusyId(null);
     }
   };
-
-  const filteredProducts = products.filter((prod) => {
-    const query = searchQuery.toLowerCase();
-    const matchesSearch =
-      prod.name.toLowerCase().includes(query) ||
-      prod.sku.toLowerCase().includes(query) ||
-      prod.categoryName.toLowerCase().includes(query);
-    const prodStatus: ProductStatus = prod.status ?? "active";
-    const matchesStatus = statusFilter === "all" || prodStatus === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
-
-  const pendingCount = products.filter(
-    (p) => (p.status ?? "active") === "pending"
-  ).length;
-  const activeCount = products.filter(
-    (p) => (p.status ?? "active") === "active"
-  ).length;
-  const rejectedCount = products.filter(
-    (p) => (p.status ?? "active") === "rejected"
-  ).length;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
@@ -136,7 +156,7 @@ export default function AdminProductsView() {
             {a.inventoryControl}
           </span>
           <h1 className="mt-0.5 font-serif text-2xl font-black uppercase text-gray-900 sm:text-3xl">
-            {a.productCatalog} ({filteredProducts.length})
+            {a.productCatalog} ({total})
           </h1>
         </div>
 
@@ -144,11 +164,11 @@ export default function AdminProductsView() {
           <button
             type="button"
             onClick={() => refetch()}
-            disabled={loading}
+            disabled={isFetching}
             className="flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-gray-700 shadow-xs transition hover:bg-gray-100 disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+              className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
             />
             <span>Refresh</span>
           </button>
@@ -198,23 +218,16 @@ export default function AdminProductsView() {
           <span className="font-mono text-xs text-gray-500">Status:</span>
           {(
             [
-              { key: "all", label: `${dict.common.all} (${products.length})` },
-              { key: "pending", label: `Pending (${pendingCount})` },
-              { key: "active", label: `Active (${activeCount})` },
-              ...(rejectedCount > 0
-                ? [
-                    {
-                      key: "rejected" as const,
-                      label: `Rejected (${rejectedCount})`,
-                    },
-                  ]
-                : []),
+              { key: "all", label: dict.common.all },
+              { key: "pending", label: "Pending" },
+              { key: "active", label: "Active" },
+              { key: "rejected", label: "Rejected" },
             ] as const
           ).map((tab) => (
             <button
               key={tab.key}
               type="button"
-              onClick={() => setStatusFilter(tab.key)}
+              onClick={() => handleStatusFilterChange(tab.key)}
               className={`rounded-lg px-3 py-1.5 font-mono text-xs uppercase transition cursor-pointer ${
                 statusFilter === tab.key
                   ? "bg-gray-900 font-bold text-white"
@@ -228,10 +241,16 @@ export default function AdminProductsView() {
       </div>
 
       <AdminProductsTable
-        products={filteredProducts}
-        loading={loading}
-        hasAnyProducts={products.length > 0}
+        products={products}
+        loading={isLoading}
+        isFetching={isFetching}
         busyId={busyId}
+        page={page}
+        limit={limit}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={(nextPage) => setPage(nextPage)}
+        onLimitChange={handleLimitChange}
         onRowClick={(product) => setSelectedProductId(product.id)}
         onStatusUpdate={handleStatusUpdate}
         onDelete={handleDeleteProduct}

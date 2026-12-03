@@ -20,6 +20,7 @@ export interface ProductPayload {
 interface ProductFormProps {
   onProductCreated: (product: ProductPayload) => Promise<void> | void;
   onCancel: () => void;
+  isSubmitting?: boolean;
 }
 
 interface ProductFormValues {
@@ -56,6 +57,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
   });
 }
 
+
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -65,12 +67,14 @@ function formatFileSize(bytes: number): string {
 export default function AddProductForm({
   onProductCreated,
   onCancel,
+  isSubmitting = false,
 }: ProductFormProps) {
   const { dict } = useI18n();
   const f = dict.admin.productForm;
   const catNames = dict.home.categories.items;
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const submittingRef = useRef(false);
   const [imageMode, setImageMode] = useState<"upload" | "url">("upload");
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState("");
@@ -131,6 +135,9 @@ export default function AddProductForm({
     },
 
     onSubmit: async (values, helpers) => {
+      if (submittingRef.current || isSubmitting) return;
+      submittingRef.current = true;
+
       const productData: ProductPayload = {
         name: values.name.trim(),
         category: values.category,
@@ -145,6 +152,7 @@ export default function AddProductForm({
       try {
         await onProductCreated(productData);
       } finally {
+        submittingRef.current = false;
         helpers.setSubmitting(false);
       }
     },
@@ -181,7 +189,7 @@ export default function AddProductForm({
   const activePreviewUrl =
     thumbnailPreview ||
     (formik.values.thumbnail.startsWith("http") ||
-    formik.values.thumbnail.startsWith("data:image/")
+      formik.values.thumbnail.startsWith("data:image/")
       ? formik.values.thumbnail
       : "");
 
@@ -294,11 +302,10 @@ export default function AddProductForm({
             <button
               type="button"
               onClick={() => setImageMode("upload")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition cursor-pointer ${
-                imageMode === "upload"
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition cursor-pointer ${imageMode === "upload"
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
-              }`}
+                }`}
             >
               <Upload className="h-3.5 w-3.5" />
               <span>Upload</span>
@@ -306,11 +313,10 @@ export default function AddProductForm({
             <button
               type="button"
               onClick={() => setImageMode("url")}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition cursor-pointer ${
-                imageMode === "url"
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition cursor-pointer ${imageMode === "url"
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
-              }`}
+                }`}
             >
               <Link2 className="h-3.5 w-3.5" />
               <span>URL</span>
@@ -416,10 +422,10 @@ export default function AddProductForm({
 
         <button
           type="submit"
-          disabled={formik.isSubmitting}
-          className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:opacity-50 cursor-pointer"
+          disabled={formik.isSubmitting || isSubmitting}
+          className="rounded-lg bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
-          {formik.isSubmitting ? f.creating : f.createProduct}
+          {formik.isSubmitting || isSubmitting ? f.creating : f.createProduct}
         </button>
       </div>
     </form>

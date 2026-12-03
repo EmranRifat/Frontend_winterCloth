@@ -3,6 +3,7 @@
 import React, { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Heart,
   ShoppingBag,
@@ -17,6 +18,7 @@ import {
   ChevronDown,
   ChevronUp,
   Star,
+  ArrowRight,
 } from "lucide-react";
 import { Product } from "@/types/product";
 import { useCartStore } from "@/store/useCartStore";
@@ -24,7 +26,7 @@ import { useWishlistStore } from "@/store/useWishlistStore";
 import { useI18n } from "@/i18n/I18nProvider";
 import ProductCard from "./ProductCard";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 interface ProductDetailsViewProps {
   product: Product;
@@ -35,6 +37,7 @@ export default function ProductDetailsView({
   product,
   relatedProducts,
 }: ProductDetailsViewProps) {
+  const router = useRouter();
   const { dict, localePath } = useI18n();
   const p = dict.product;
 
@@ -58,6 +61,7 @@ export default function ProductDetailsView({
     () => false
   );
   const addItem = useCartStore((state) => state.addItem);
+  const closeCart = useCartStore((state) => state.closeCart);
   const { isInWishlist, toggleWishlist } = useWishlistStore();
   const isFavorited = isHydrated && isInWishlist(product.id);
 
@@ -70,6 +74,12 @@ export default function ProductDetailsView({
     addItem(product, selectedSize, selectedColor, quantity);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 2000);
+  };
+
+  const handleOrderNow = () => {
+    addItem(product, selectedSize, selectedColor, quantity);
+    closeCart();
+    router.push(localePath("/checkout"));
   };
 
   const toggleAccordion = (section: string) => {
@@ -126,11 +136,10 @@ export default function ProductDetailsView({
               <button
                 type="button"
                 onClick={() => toggleWishlist(product)}
-                className={`absolute top-4 right-4 p-3 rounded-full backdrop-blur-md shadow-sm transition ${
-                  isFavorited
-                    ? "bg-rose-50 text-rose-500"
-                    : "bg-white/80 text-slate-700 hover:text-slate-900 hover:bg-white"
-                }`}
+                className={`absolute top-4 right-4 p-3 rounded-full backdrop-blur-md shadow-sm transition ${isFavorited
+                  ? "bg-rose-50 text-rose-500"
+                  : "bg-white/80 text-slate-700 hover:text-slate-900 hover:bg-white"
+                  }`}
                 aria-label={isFavorited ? p.removeFromWishlist : p.addToWishlist}
               >
                 <Heart className={`w-5 h-5 ${isFavorited ? "fill-rose-500" : ""}`} />
@@ -144,11 +153,10 @@ export default function ProductDetailsView({
                     key={idx}
                     type="button"
                     onClick={() => setSelectedImage(img)}
-                    className={`relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition ${
-                      selectedImage === img
-                        ? "border-slate-950 ring-2 ring-slate-950/20"
-                        : "border-slate-200 hover:border-slate-400 opacity-80 hover:opacity-100"
-                    }`}
+                    className={`relative aspect-[3/4] rounded-xl overflow-hidden border-2 transition ${selectedImage === img
+                      ? "border-slate-950 ring-2 ring-slate-950/20"
+                      : "border-slate-200 hover:border-slate-400 opacity-80 hover:opacity-100"
+                      }`}
                   >
                     <Image
                       src={img}
@@ -259,11 +267,10 @@ export default function ProductDetailsView({
                       key={color.name}
                       type="button"
                       onClick={() => setSelectedColor(color)}
-                      className={`p-1 rounded-full border-2 transition ${
-                        selectedColor.name === color.name
-                          ? "border-slate-950 scale-105"
-                          : "border-transparent hover:border-slate-300"
-                      }`}
+                      className={`p-1 rounded-full border-2 transition ${selectedColor.name === color.name
+                        ? "border-slate-950 scale-105"
+                        : "border-transparent hover:border-slate-300"
+                        }`}
                     >
                       <span
                         className="block w-7 h-7 rounded-full border border-black/10 shadow-sm"
@@ -295,11 +302,10 @@ export default function ProductDetailsView({
                       key={size}
                       type="button"
                       onClick={() => setSelectedSize(size)}
-                      className={`py-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition text-center ${
-                        selectedSize === size
-                          ? "bg-slate-950 text-white border-slate-950 shadow-sm"
-                          : "bg-white text-slate-800 border-slate-200 hover:border-slate-400"
-                      }`}
+                      className={`py-3 rounded-xl text-xs font-bold uppercase tracking-wider border transition text-center ${selectedSize === size
+                        ? "bg-slate-950 text-white border-slate-950 shadow-sm"
+                        : "bg-white text-slate-800 border-slate-200 hover:border-slate-400"
+                        }`}
                     >
                       {size}
                     </button>
@@ -321,18 +327,18 @@ export default function ProductDetailsView({
                 </div>
               </div>
 
-              <div className="space-y-3 pt-2">
-                <div className="flex gap-3">
-                  <div className="flex items-center border border-slate-300 rounded-xl px-2.5 bg-white">
+              <div className="pt-2">
+                <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
+                  <div className="flex items-center justify-between sm:justify-center border border-slate-300 rounded-lg px-2 py-1.5 bg-white shrink-0">
                     <button
                       type="button"
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                      className="p-1.5 text-slate-600 hover:text-slate-950"
+                      className="p-1 text-slate-600 hover:text-slate-950 cursor-pointer"
                       aria-label={dict.cart.decreaseQty}
                     >
-                      <Minus className="w-4 h-4" />
+                      <Minus className="w-3.5 h-3.5" />
                     </button>
-                    <span className="w-8 text-center font-mono text-sm font-bold text-slate-900">
+                    <span className="w-7 text-center font-mono text-xs font-bold text-slate-900">
                       {quantity}
                     </span>
                     <button
@@ -341,37 +347,48 @@ export default function ProductDetailsView({
                         setQuantity(Math.min(remainingStock, quantity + 1))
                       }
                       disabled={quantity >= remainingStock}
-                      className="p-1.5 text-slate-600 hover:text-slate-950 disabled:opacity-30"
+                      className="p-1 text-slate-600 hover:text-slate-950 disabled:opacity-30 cursor-pointer"
                       aria-label={dict.cart.increaseQty}
                     >
-                      <Plus className="w-4 h-4" />
+                      <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleAddToCart}
-                    disabled={isAdded}
-                    className={`flex-1 py-4 rounded-xl text-xs uppercase font-bold tracking-widest shadow-xl flex items-center justify-center gap-2 transition active:scale-[0.99] ${
-                      isAdded
-                        ? "bg-emerald-600 text-white"
-                        : "bg-slate-950 hover:bg-slate-800 text-white"
-                    }`}
-                  >
-                    {isAdded ? (
-                      <>
-                        <Check className="w-4 h-4" />
-                        <span>{p.addedToExpeditionBag}</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="w-4 h-4 text-sky-400" />
-                        <span>
-                          {p.equipNow} • ${Number((product.price * quantity).toFixed(2))}
-                        </span>
-                      </>
-                    )}
-                  </button>
+                  <div className="grid grid-cols-2 gap-2.5 flex-1">
+                    <button
+                      type="button"
+                      onClick={handleAddToCart}
+                      disabled={isAdded}
+                      className={`w-full px-3 py-2.5 rounded-lg text-[11px] uppercase font-bold tracking-wider shadow-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-[0.99] cursor-pointer ${
+                        isAdded
+                          ? "bg-emerald-600 text-white"
+                          : "bg-sky-600 hover:bg-sky-700 text-white"
+                      }`}
+                    >
+                      {isAdded ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{p.addedToExpeditionBag}</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                          <span>Add to Cart</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleOrderNow}
+                      className="w-full px-3 py-2.5 rounded-lg text-[11px] uppercase font-bold tracking-wider shadow-sm bg-slate-950 hover:bg-slate-800 text-white flex items-center justify-center gap-1.5 whitespace-nowrap transition active:scale-[0.99] cursor-pointer"
+                    >
+                      <span>
+                        {p.equipNow} • ${Number((product.price * quantity).toFixed(2))}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-sky-400" />
+                    </button>
+                  </div>
                 </div>
               </div>
 

@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
 import { ArrowLeft, CheckCircle2, Terminal } from "lucide-react";
 import AddProductForm, {
   type ProductPayload,
 } from "@/components/admin/forms/AddProductForm";
 import { useAdminProductStore } from "@/store/useAdminProductStore";
-import { createProductApi } from "@/lib/productApi";
+import { useCreateProductData } from "@/hooks/useProducts";
 import { useI18n } from "@/i18n/I18nProvider";
 
 interface SubmittedSummary {
@@ -29,6 +30,8 @@ export default function AdminAddProductView() {
   const { dict, localePath } = useI18n();
   const a = dict.admin;
   const addProduct = useAdminProductStore((state) => state.addProduct);
+  const { mutateAsync: createProduct, isPending } = useCreateProductData();
+  const submittingRef = useRef(false);
 
   const [formKey, setFormKey] = useState(0);
   const [lastSubmitted, setLastSubmitted] = useState<SubmittedSummary | null>(
@@ -36,35 +39,36 @@ export default function AdminAddProductView() {
   );
 
   const handleProductCreated = async (payload: ProductPayload) => {
-    const thumbnailFileInfo = payload.thumbnail_file
-      ? {
-          name: payload.thumbnail_file.name,
-          type: payload.thumbnail_file.type,
-          size: payload.thumbnail_file.size,
-        }
-      : null;
-
-    const readableSummary = {
-      name: payload.name,
-      category: payload.category,
-      price: payload.price,
-      stock: payload.stock,
-      in_stock: payload.in_stock,
-      status: "pending",
-      description: payload.description,
-      thumbnail: summarizeImageValue(payload.thumbnail),
-      thumbnail_file: thumbnailFileInfo,
-    };
-
-    console.group("Add Product Submitted");
-    console.log("Submitted Product Data:", payload);
-    console.log("Readable Summary:", readableSummary);
-    console.groupEnd();
-
-    let savedVia: "api" | "local" = "api";
+    if (submittingRef.current || isPending) return;
+    submittingRef.current = true;
 
     try {
-      const apiResponse = await createProductApi({
+      const thumbnailFileInfo = payload.thumbnail_file
+        ? {
+            name: payload.thumbnail_file.name,
+            type: payload.thumbnail_file.type,
+            size: payload.thumbnail_file.size,
+          }
+        : null;
+
+      const readableSummary = {
+        name: payload.name,
+        category: payload.category,
+        price: payload.price,
+        stock: payload.stock,
+        in_stock: payload.in_stock,
+        status: "pending",
+        description: payload.description,
+        thumbnail: summarizeImageValue(payload.thumbnail),
+        thumbnail_file: thumbnailFileInfo,
+      };
+
+      console.group("Add Product Submitted");
+      console.log("Submitted Product Data:", payload);
+      console.log("Readable Summary:", readableSummary);
+      console.groupEnd();
+
+      const apiResponse = await createProduct({
         name: payload.name,
         price: payload.price,
         in_stock: payload.in_stock,
@@ -75,25 +79,34 @@ export default function AdminAddProductView() {
         stock: payload.stock,
         status: "pending",
       });
-      console.log("POST /api/product response:", apiResponse);
-      addProduct(
-        {
-          ...payload,
-          thumbnail: apiResponse.thumbnail || payload.thumbnail,
-        },
-        { id: apiResponse.id, status: "pending" }
-      );
-    } catch (err) {
-      savedVia = "local";
-      console.warn("POST /api/product failed, saved locally:", err);
-      addProduct(payload, { status: "pending" });
-    }
 
-    setLastSubmitted({
-      savedVia,
-      submittedAt: new Date().toLocaleTimeString(),
-      preview: readableSummary,
-    });
+      console.log("POST /api/product response:", apiResponse);
+
+      if (apiResponse.status === "success" && apiResponse.product_data) {
+        addProduct(
+          {
+            ...payload,
+            thumbnail: apiResponse.product_data.thumbnail || payload.thumbnail,
+          },
+          { id: apiResponse.product_data.id, status: "pending" }
+        );
+        toast.success(
+          apiResponse.message || `Product "${payload.name}" created successfully!`
+        );
+        setFormKey((prev) => prev + 1);
+        setLastSubmitted({
+          savedVia: "api",
+          submittedAt: new Date().toLocaleTimeString(),
+          preview: readableSummary,
+        });
+      } else {
+        toast.error(
+          apiResponse.message || "Failed to create product on server."
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+    }
   };
 
   return (
@@ -164,6 +177,7 @@ export default function AdminAddProductView() {
 
       <AddProductForm
         key={formKey}
+        isSubmitting={isPending}
         onProductCreated={handleProductCreated}
         onCancel={() => router.push(localePath("/admin/products"))}
       />

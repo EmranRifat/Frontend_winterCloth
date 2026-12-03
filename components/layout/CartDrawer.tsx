@@ -18,6 +18,22 @@ import {
 import { useCartStore } from "@/store/useCartStore";
 import { useI18n } from "@/i18n/I18nProvider";
 
+const FALLBACK_CART_IMG =
+  "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&auto=format&fit=crop&q=80";
+
+function resolveCartImage(raw?: string): string {
+  if (!raw) return FALLBACK_CART_IMG;
+  const trimmed = raw.trim();
+  if (!trimmed) return FALLBACK_CART_IMG;
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith("data:")) {
+    return trimmed;
+  }
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080"
+  ).replace(/\/+$/, "");
+  return trimmed.startsWith("/") ? `${baseUrl}${trimmed}` : `${baseUrl}/${trimmed}`;
+}
+
 export default function CartDrawer() {
   const router = useRouter();
   const { dict, localePath } = useI18n();
@@ -148,9 +164,10 @@ export default function CartDrawer() {
                 <div key={item.id} className="py-4 flex gap-4">
                   <div className="relative w-20 h-24 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0 border border-slate-100">
                     <Image
-                      src={item.image}
+                      src={resolveCartImage(item.image)}
                       alt={item.name}
                       fill
+                      unoptimized
                       sizes="80px"
                       className="object-cover"
                     />

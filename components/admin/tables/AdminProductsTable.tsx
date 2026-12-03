@@ -1,7 +1,14 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Clock, RefreshCw, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
 import { formatMoney } from "@/data/mockAdminData";
 import { useI18n } from "@/i18n/I18nProvider";
 import type { Product, ProductStatus } from "@/types/product";
@@ -30,11 +37,34 @@ export const PRODUCT_STATUS_BADGE: Record<
 export const FALLBACK_PRODUCT_IMG =
   "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80";
 
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50];
+
+function buildPageNumbers(current: number, totalPages: number): (number | "...")[] {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages: (number | "...")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(totalPages - 1, current + 1);
+
+  if (start > 2) pages.push("...");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < totalPages - 1) pages.push("...");
+  pages.push(totalPages);
+  return pages;
+}
+
 interface AdminProductsTableProps {
   products: Product[];
   loading: boolean;
-  hasAnyProducts: boolean;
+  isFetching?: boolean;
   busyId: string | null;
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  onPageChange: (nextPage: number) => void;
+  onLimitChange: (nextLimit: number) => void;
   onRowClick: (product: Product) => void;
   onStatusUpdate: (product: Product, nextStatus: ProductStatus) => void;
   onDelete: (product: Product) => void;
@@ -43,14 +73,24 @@ interface AdminProductsTableProps {
 export default function AdminProductsTable({
   products,
   loading,
-  hasAnyProducts,
+  isFetching = false,
   busyId,
+  page,
+  limit,
+  total,
+  totalPages,
+  onPageChange,
+  onLimitChange,
   onRowClick,
   onStatusUpdate,
   onDelete,
 }: AdminProductsTableProps) {
   const { dict } = useI18n();
   const a = dict.admin;
+
+  const startItem = total === 0 ? 0 : (page - 1) * limit + 1;
+  const endItem = Math.min(total, (page - 1) * limit + products.length);
+  const pageButtons = buildPageNumbers(page, totalPages);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xs">
@@ -68,8 +108,12 @@ export default function AdminProductsTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-gray-100">
-            {loading && !hasAnyProducts ? (
+          <tbody
+            className={`divide-y divide-gray-100 transition-opacity ${
+              isFetching && products.length > 0 ? "opacity-60" : "opacity-100"
+            }`}
+          >
+            {loading && products.length === 0 ? (
               <tr className="bg-white">
                 <td
                   colSpan={7}
@@ -226,6 +270,81 @@ export default function AdminProductsTable({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Backend Pagination Footer */}
+      <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 bg-gray-50/70 px-4 py-3 text-xs sm:flex-row">
+        <div className="flex flex-wrap items-center gap-3 text-gray-600">
+          <span className="font-mono text-[11px]">
+            Showing{" "}
+            <strong className="text-gray-900">
+              {startItem}–{endItem}
+            </strong>{" "}
+            of <strong className="text-gray-900">{total}</strong> products
+          </span>
+
+          <label className="inline-flex items-center gap-1.5 font-mono text-[11px] text-gray-500">
+            <span>Rows:</span>
+            <select
+              value={limit}
+              onChange={(e) => onLimitChange(Number(e.target.value))}
+              className="rounded-lg border border-gray-200 bg-white px-2 py-1 font-mono text-[11px] font-semibold text-gray-800 outline-none focus:border-gray-900 cursor-pointer"
+            >
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            disabled={page <= 1 || isFetching}
+            onClick={() => onPageChange(page - 1)}
+            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            <span>Prev</span>
+          </button>
+
+          {pageButtons.map((item, idx) =>
+            item === "..." ? (
+              <span
+                key={`ellipsis-${idx}`}
+                className="px-2 font-mono text-[11px] text-gray-400"
+              >
+                ...
+              </span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                disabled={isFetching}
+                onClick={() => onPageChange(item)}
+                className={`min-w-8 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-bold transition cursor-pointer ${
+                  item === page
+                    ? "border-gray-900 bg-gray-900 text-white"
+                    : "border-gray-200 bg-white text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                {item}
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            disabled={page >= totalPages || isFetching}
+            onClick={() => onPageChange(page + 1)}
+            className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          >
+            <span>Next</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

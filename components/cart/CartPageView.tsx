@@ -136,9 +136,14 @@ export default function CartPageView() {
                 <div className="flex items-center gap-5">
                   <div className="relative w-24 h-28 rounded-2xl overflow-hidden bg-slate-100 border border-slate-100 flex-shrink-0">
                     <Image
-                      src={item.image}
+                      src={
+                        item.image?.startsWith("/")
+                          ? `${(process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080").replace(/\/+$/, "")}${item.image}`
+                          : item.image
+                      }
                       alt={item.name}
                       fill
+                      unoptimized
                       sizes="96px"
                       className="object-cover"
                     />

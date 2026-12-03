@@ -154,62 +154,62 @@ function ShopContent() {
           filters.search !== "" ||
           filters.inStockOnly ||
           filters.maxPrice < 1500) && (
-          <div className="flex flex-wrap items-center gap-2 mb-8">
-            <span className="text-xs font-mono text-slate-500 uppercase">
-              {s.activeFilters}
-            </span>
-            {filters.category !== "all" && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
-                {s.categoryLabel}: {filters.category}
-                <button
-                  onClick={() => setFilters({ ...filters, category: "all" })}
-                  className="hover:text-sky-300 ml-1"
-                >
-                  ✕
-                </button>
+            <div className="flex flex-wrap items-center gap-2 mb-8">
+              <span className="text-xs font-mono text-slate-500 uppercase">
+                {s.activeFilters}
               </span>
-            )}
-            {filters.gender !== "all" && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
-                {s.genderLabel}: {filters.gender}
-                <button
-                  onClick={() => setFilters({ ...filters, gender: "all" })}
-                  className="hover:text-sky-300 ml-1"
-                >
-                  ✕
-                </button>
-              </span>
-            )}
-            {filters.search && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
-                &ldquo;{filters.search}&rdquo;
-                <button
-                  onClick={() => setFilters({ ...filters, search: "" })}
-                  className="hover:text-sky-300 ml-1"
-                >
-                  ✕
-                </button>
-              </span>
-            )}
-            {filters.inStockOnly && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
-                {s.inStockOnly}
-                <button
-                  onClick={() => setFilters({ ...filters, inStockOnly: false })}
-                  className="hover:text-sky-300 ml-1"
-                >
-                  ✕
-                </button>
-              </span>
-            )}
-            <button
-              onClick={handleResetFilters}
-              className="text-xs text-sky-700 hover:text-sky-950 font-semibold underline underline-offset-2 ml-2"
-            >
-              {dict.common.clearAll}
-            </button>
-          </div>
-        )}
+              {filters.category !== "all" && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
+                  {s.categoryLabel}: {filters.category}
+                  <button
+                    onClick={() => setFilters({ ...filters, category: "all" })}
+                    className="hover:text-sky-300 ml-1"
+                  >
+                    ✕
+                  </button>
+                </span>
+              )}
+              {filters.gender !== "all" && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
+                  {s.genderLabel}: {filters.gender}
+                  <button
+                    onClick={() => setFilters({ ...filters, gender: "all" })}
+                    className="hover:text-sky-300 ml-1"
+                  >
+                    ✕
+                  </button>
+                </span>
+              )}
+              {filters.search && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
+                  &ldquo;{filters.search}&rdquo;
+                  <button
+                    onClick={() => setFilters({ ...filters, search: "" })}
+                    className="hover:text-sky-300 ml-1"
+                  >
+                    ✕
+                  </button>
+                </span>
+              )}
+              {filters.inStockOnly && (
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-white">
+                  {s.inStockOnly}
+                  <button
+                    onClick={() => setFilters({ ...filters, inStockOnly: false })}
+                    className="hover:text-sky-300 ml-1"
+                  >
+                    ✕
+                  </button>
+                </span>
+              )}
+              <button
+                onClick={handleResetFilters}
+                className="text-xs text-sky-700 hover:text-sky-950 font-semibold underline underline-offset-2 ml-2"
+              >
+                {dict.common.clearAll}
+              </button>
+            </div>
+          )}
 
         {/* Content Layout: Sidebar + Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

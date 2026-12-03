@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Hind_Siliguri } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
 import StoreLayout from "@/components/layout/StoreLayout";
+import QueryProvider from "@/components/providers/QueryProvider";
 import { defaultLocale, hasLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { I18nProvider } from "@/i18n/I18nProvider";
@@ -75,9 +76,11 @@ export default async function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-slate-50 text-slate-900 selection:bg-sky-500 selection:text-slate-950"
       >
-        <I18nProvider locale={lang} dict={dict}>
-          <StoreLayout>{children}</StoreLayout>
-        </I18nProvider>
+        <QueryProvider>
+          <I18nProvider locale={lang} dict={dict}>
+            <StoreLayout>{children}</StoreLayout>
+          </I18nProvider>
+        </QueryProvider>
       </body>
     </html>
   );

@@ -16,12 +16,18 @@ import {
   Settings,
   ClipboardList,
 } from "lucide-react";
-import { INITIAL_ORDERS, formatMoney } from "@/data/mockAdminData";
+import { formatMoney } from "@/data/mockAdminData";
 import { useAdminProductStore } from "@/store/useAdminProductStore";
 import { useProducts } from "@/hooks/useProducts";
+import { useGetOrdersData } from "@/hooks/useOrders";
 import { useI18n } from "@/i18n/I18nProvider";
 
 const STATUS_STYLE: Record<string, { badge: string; dot: string; bar: string }> = {
+  pending: {
+    badge: "bg-amber-50 text-amber-700 border-amber-200",
+    dot: "bg-amber-500",
+    bar: "bg-amber-400",
+  },
   processing: {
     badge: "bg-amber-50 text-amber-700 border-amber-200",
     dot: "bg-amber-500",
@@ -33,6 +39,11 @@ const STATUS_STYLE: Record<string, { badge: string; dot: string; bar: string }> 
     bar: "bg-sky-500",
   },
   delivered: {
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    dot: "bg-emerald-500",
+    bar: "bg-emerald-500",
+  },
+  completed: {
     badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
     dot: "bg-emerald-500",
     bar: "bg-emerald-500",
@@ -78,6 +89,12 @@ export default function AdminOverviewView() {
     initialProducts: storeProducts,
     fallbackProducts: storeProducts,
   });
+  const { data: ordersRes } = useGetOrdersData(undefined, {
+    page: 1,
+    limit: 50,
+  });
+  const liveOrders = ordersRes?.orders_data ?? [];
+  const totalOrdersCount = ordersRes?.total ?? liveOrders.length;
   const products = isLiveApi ? apiProducts : storeProducts;
   const [chartRange, setChartRange] = useState<"7d" | "30d">("7d");
 
@@ -87,9 +104,11 @@ export default function AdminOverviewView() {
   }).length;
 
   const statusLabels: Record<string, string> = {
+    pending: "Pending",
     processing: a.orders.processing,
     shipped: a.orders.shipped,
     delivered: a.orders.delivered,
+    completed: "Completed",
     cancelled: a.orders.cancelled,
   };
 
@@ -98,12 +117,16 @@ export default function AdminOverviewView() {
   const periodSum = chartData.reduce((sum, d) => sum + d.amount, 0);
 
   const orderStatusCounts = {
-    processing: INITIAL_ORDERS.filter((o) => o.status === "processing").length,
-    shipped: INITIAL_ORDERS.filter((o) => o.status === "shipped").length,
-    delivered: INITIAL_ORDERS.filter((o) => o.status === "delivered").length,
-    cancelled: INITIAL_ORDERS.filter((o) => o.status === "cancelled").length,
+    processing: liveOrders.filter(
+      (o) => o.status === "processing" || o.status === "pending"
+    ).length,
+    shipped: liveOrders.filter((o) => o.status === "shipped").length,
+    delivered: liveOrders.filter(
+      (o) => o.status === "delivered" || o.status === "completed"
+    ).length,
+    cancelled: liveOrders.filter((o) => o.status === "cancelled").length,
   };
-  const totalMockOrders = Math.max(INITIAL_ORDERS.length, 1);
+  const totalMockOrders = Math.max(liveOrders.length, 1);
 
   return (
     <div className="space-y-7 animate-in fade-in duration-300">
@@ -154,7 +177,7 @@ export default function AdminOverviewView() {
           },
           {
             label: a.totalOrders,
-            value: "8,754",
+            value: String(totalOrdersCount),
             trend: "+18.2%",
             sub: a.thisMonth,
             icon: ShoppingBag,
@@ -422,8 +445,18 @@ export default function AdminOverviewView() {
           </div>
 
           <div className="divide-y divide-gray-100">
-            {INITIAL_ORDERS.map((order) => {
-              const st = STATUS_STYLE[order.status] ?? STATUS_STYLE.processing;
+            {liveOrders.slice(0, 6).map((order) => {
+              const st = STATUS_STYLE[order.status] ?? STATUS_STYLE.pending;
+              const location = [order.city, order.country]
+                .filter(Boolean)
+                .join(", ");
+              const formattedDate = order.created_at
+                ? new Date(order.created_at).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : "Recent";
               return (
                 <div
                   key={order.id}
@@ -431,12 +464,12 @@ export default function AdminOverviewView() {
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-100 font-mono text-xs font-bold text-gray-700 ring-1 ring-gray-200">
-                      {getInitials(order.customerName)}
+                      {getInitials(order.customer_name)}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-bold text-gray-950">
-                          {order.orderNumber}
+                          {order.order_id}
                         </span>
                         <span
                           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${st.badge}`}
@@ -446,17 +479,18 @@ export default function AdminOverviewView() {
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-xs text-gray-500">
-                        {order.customerName} · {order.location}
+                        {order.customer_name}
+                        {location ? ` · ${location}` : ""}
                       </p>
                     </div>
                   </div>
 
                   <div className="text-left sm:text-right">
                     <p className="font-mono text-sm font-bold tabular-nums text-gray-950">
-                      {formatMoney(order.total)}
+                      {formatMoney(order.total_amount)}
                     </p>
-                    <p className="font-mono text-[10px] text-gray-400">
-                      {order.date} · {order.courier}
+                    <p className="font-mono text-[10px] uppercase text-gray-400">
+                      {formattedDate} · {order.payment_method || "cod"}
                     </p>
                   </div>
                 </div>

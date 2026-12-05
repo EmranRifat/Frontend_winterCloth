@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { CartItem, CartTotals, PromoCode } from "@/types/cart";
 import { Product } from "@/types/product";
+import { useSiteSettingsStore } from "@/store/useSiteSettingsStore";
 
 interface CartState {
   items: CartItem[];
@@ -149,11 +150,20 @@ export const useCartStore = create<CartState>()(
           0
         );
 
-        // Free express shipping over $250
-        const shipping = subtotal === 0 ? 0 : subtotal >= 250 ? 0 : 25;
+        const { freeShippingMin, flatShippingFee, taxRate } =
+          useSiteSettingsStore.getState().settings;
 
-        // Estimated tax (8.25%)
-        const tax = subtotal === 0 ? 0 : Math.round(subtotal * 0.0825);
+        const shipping =
+          subtotal === 0
+            ? 0
+            : freeShippingMin > 0 && subtotal >= freeShippingMin
+              ? 0
+              : Math.max(0, flatShippingFee);
+
+        const tax =
+          subtotal === 0
+            ? 0
+            : Math.round(subtotal * (Math.max(0, taxRate) / 100));
 
         // Discount
         const promo = get().appliedPromo;

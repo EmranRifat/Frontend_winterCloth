@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { CheckoutFormData } from "@/types/order";
 import { useCartStore } from "@/store/useCartStore";
+import { useSiteSettingsStore } from "@/store/useSiteSettingsStore";
 import { orderService } from "@/services/orderService";
 import { useI18n } from "@/i18n/I18nProvider";
 
@@ -23,6 +24,15 @@ export default function CheckoutForm() {
   const queryClient = useQueryClient();
   const { dict, localePath } = useI18n();
   const ch = dict.checkout;
+
+  const settings = useSiteSettingsStore((s) => s.settings);
+  const hydrateSettings = useSiteSettingsStore((s) => s.hydrateSettings);
+
+  useEffect(() => {
+    hydrateSettings();
+  }, [hydrateSettings]);
+
+  const orderRules = settings.order;
 
   const {
     items,
@@ -42,6 +52,9 @@ export default function CheckoutForm() {
   } | null>(null);
 
   const totals = getTotals();
+  const belowMinOrder =
+    orderRules.minOrderAmount > 0 && totals.subtotal < orderRules.minOrderAmount;
+  const codDisabled = !orderRules.enableCod;
 
   const {
     register,
@@ -82,12 +95,35 @@ export default function CheckoutForm() {
       return;
     }
 
+    if (codDisabled) {
+      const msg = "Cash on Delivery is currently disabled by store settings.";
+      setSubmitError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (belowMinOrder) {
+      const msg = `Minimum order subtotal is $${orderRules.minOrderAmount}. Current subtotal is $${totals.subtotal}.`;
+      setSubmitError(msg);
+      toast.error(msg);
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       setSubmitError(null);
 
+      const payload: CheckoutFormData = {
+        ...data,
+        phone:
+          data.phone.trim() || (orderRules.requirePhone ? "" : "N/A"),
+        addressLine1:
+          data.addressLine1.trim() || (orderRules.requireAddress ? "" : "N/A"),
+        paymentMethod: "cod",
+      };
+
       const finalizedOrder = await orderService.submitOrder(
-        { ...data, paymentMethod: "cod" },
+        payload,
         items,
         totals
       );
@@ -149,6 +185,30 @@ export default function CheckoutForm() {
         </div>
       )}
 
+      {belowMinOrder && (
+        <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-800 text-xs">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+          <span>
+            Minimum order subtotal is{" "}
+            <strong className="font-mono">${orderRules.minOrderAmount}</strong>.
+            Add{" "}
+            <strong className="font-mono">
+              ${orderRules.minOrderAmount - totals.subtotal}
+            </strong>{" "}
+            more to place your order.
+          </span>
+        </div>
+      )}
+
+      {codDisabled && (
+        <div className="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-3 text-rose-700 text-xs">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+          <span>
+            Cash on Delivery checkout is currently disabled in Store Settings.
+          </span>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit(onSubmit)}>
         <input type="hidden" value="cod" {...register("paymentMethod")} />
 
@@ -168,7 +228,7 @@ export default function CheckoutForm() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    {ch.firstName}
+                    {ch.firstName} <span className="text-rose-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -185,11 +245,20 @@ export default function CheckoutForm() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    {ch.lastName}
+                    {ch.lastName}{" "}
+                    {orderRules.requireLastName ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-slate-400 font-normal">(optional)</span>
+                    )}
                   </label>
                   <input
                     type="text"
-                    {...register("lastName", { required: ch.lastNameRequired })}
+                    {...register("lastName", {
+                      required: orderRules.requireLastName
+                        ? ch.lastNameRequired
+                        : false,
+                    })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                     placeholder="e.g. Lindqvist"
                   />
@@ -204,12 +273,19 @@ export default function CheckoutForm() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    {ch.email}
+                    {ch.email}{" "}
+                    {orderRules.requireEmail ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-slate-400 font-normal">(optional)</span>
+                    )}
                   </label>
                   <input
                     type="email"
                     {...register("email", {
-                      required: ch.emailRequired,
+                      required: orderRules.requireEmail
+                        ? ch.emailRequired
+                        : false,
                       pattern: {
                         value: /^\S+@\S+$/i,
                         message: ch.invalidEmail,
@@ -227,11 +303,20 @@ export default function CheckoutForm() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    {ch.phone}
+                    {ch.phone}{" "}
+                    {orderRules.requirePhone ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-slate-400 font-normal">(optional)</span>
+                    )}
                   </label>
                   <input
                     type="tel"
-                    {...register("phone", { required: ch.phoneRequired })}
+                    {...register("phone", {
+                      required: orderRules.requirePhone
+                        ? ch.phoneRequired
+                        : false,
+                    })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                     placeholder="+880 1700-000000"
                   />
@@ -258,12 +343,19 @@ export default function CheckoutForm() {
               <div className="space-y-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    {ch.streetAddress}
+                    {ch.streetAddress}{" "}
+                    {orderRules.requireAddress ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-slate-400 font-normal">(optional)</span>
+                    )}
                   </label>
                   <input
                     type="text"
                     {...register("addressLine1", {
-                      required: ch.streetRequired,
+                      required: orderRules.requireAddress
+                        ? ch.streetRequired
+                        : false,
                     })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                     placeholder="House 12, Road 5, Dhanmondi"
@@ -290,11 +382,20 @@ export default function CheckoutForm() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      {ch.city}
+                      {ch.city}{" "}
+                      {orderRules.requireCity ? (
+                        <span className="text-rose-500">*</span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">(optional)</span>
+                      )}
                     </label>
                     <input
                       type="text"
-                      {...register("city", { required: ch.cityRequired })}
+                      {...register("city", {
+                        required: orderRules.requireCity
+                          ? ch.cityRequired
+                          : false,
+                      })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                       placeholder="Dhaka"
                     />
@@ -307,12 +408,19 @@ export default function CheckoutForm() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      {ch.stateProvince}
+                      {ch.stateProvince}{" "}
+                      {orderRules.requireState ? (
+                        <span className="text-rose-500">*</span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">(optional)</span>
+                      )}
                     </label>
                     <input
                       type="text"
                       {...register("stateOrProvince", {
-                        required: ch.stateRequired,
+                        required: orderRules.requireState
+                          ? ch.stateRequired
+                          : false,
                       })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                       placeholder="Dhaka"
@@ -326,12 +434,19 @@ export default function CheckoutForm() {
 
                   <div>
                     <label className="text-xs font-semibold text-slate-700 block mb-1">
-                      {ch.postalCode}
+                      {ch.postalCode}{" "}
+                      {orderRules.requirePostalCode ? (
+                        <span className="text-rose-500">*</span>
+                      ) : (
+                        <span className="text-slate-400 font-normal">(optional)</span>
+                      )}
                     </label>
                     <input
                       type="text"
                       {...register("postalCode", {
-                        required: ch.postalRequired,
+                        required: orderRules.requirePostalCode
+                          ? ch.postalRequired
+                          : false,
                       })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 font-mono"
                       placeholder="1212"
@@ -366,14 +481,28 @@ export default function CheckoutForm() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-700 block mb-1">
-                    {ch.deliveryNotes}
+                    {ch.deliveryNotes}{" "}
+                    {orderRules.requireOrderNotes ? (
+                      <span className="text-rose-500">*</span>
+                    ) : (
+                      <span className="text-slate-400 font-normal">(optional)</span>
+                    )}
                   </label>
                   <textarea
-                    {...register("orderNotes")}
+                    {...register("orderNotes", {
+                      required: orderRules.requireOrderNotes
+                        ? "Delivery notes are required"
+                        : false,
+                    })}
                     rows={2}
                     placeholder={ch.deliveryNotesPlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
                   />
+                  {errors.orderNotes && (
+                    <p className="text-rose-600 text-[11px] mt-1">
+                      {errors.orderNotes.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -510,6 +639,11 @@ export default function CheckoutForm() {
                       {ch.pmCod}
                     </span>
                   </div>
+                  {orderRules.codNote && (
+                    <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+                      {orderRules.codNote}
+                    </p>
+                  )}
                   <div className="pt-3 border-t border-slate-200 flex justify-between text-base font-black text-slate-950">
                     <span>{ch.totalDue}</span>
                     <span className="font-mono text-xl">${totals.total}</span>
@@ -518,7 +652,7 @@ export default function CheckoutForm() {
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || belowMinOrder || codDisabled}
                   className="w-full py-4 bg-slate-950 hover:bg-slate-800 text-white rounded-xl text-xs uppercase font-bold tracking-widest shadow-xl flex items-center justify-center gap-2 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting ? (

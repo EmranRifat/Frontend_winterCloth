@@ -28,6 +28,7 @@ async function ProductDetailContent({ params }: ProductPageProps) {
     getDictionary(locale),
   ]);
 
+
   if (!product) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center bg-slate-50 p-6">

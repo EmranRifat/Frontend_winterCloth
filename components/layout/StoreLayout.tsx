@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import CartDrawer from "@/components/layout/CartDrawer";
+import FloatingWhatsApp from "@/components/common/FloatingWhatsapp";
 import { stripLocaleFromPath } from "@/i18n/config";
 
 export default function StoreLayout({
@@ -30,6 +31,7 @@ export default function StoreLayout({
       <div className="flex-1 flex flex-col">{children}</div>
       <Footer />
       <CartDrawer />
+      <FloatingWhatsApp />
     </>
   );
 }

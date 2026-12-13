@@ -4,9 +4,10 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, ExternalLink, Menu, Search, Bell } from "lucide-react";
+import { ShoppingBag, ExternalLink, Menu, Search } from "lucide-react";
 import { useI18n } from "@/i18n/I18nProvider";
 import LanguageSwitcher from "@/components/layout/LanguageSwitcher";
+import NotificationBell from "@/components/layout/NotificationBell";
 
 interface AdminHeaderProps {
   onMenuClick: () => void;
@@ -74,15 +75,7 @@ export default function AdminHeader({ onMenuClick }: AdminHeaderProps) {
       <div className="flex items-center gap-2 sm:gap-3">
         <LanguageSwitcher compact variant="light" />
 
-        <Link
-          href={localePath("/admin/logs")}
-          title={a.notifications}
-          aria-label={a.notifications}
-          className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
-        >
-          <Bell className="h-4 w-4" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-        </Link>
+        <NotificationBell variant="admin" />
 
         <Link
           href={localePath("/shop")}

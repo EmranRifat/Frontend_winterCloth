@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import NotificationProvider from "./NotificationProvider";
 
 export default function QueryProvider({
   children,
@@ -25,6 +26,7 @@ export default function QueryProvider({
 
   return (
     <QueryClientProvider client={queryClient}>
+      <NotificationProvider />
       {children}
       <ToastContainer
         position="top-right"

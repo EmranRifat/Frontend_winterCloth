@@ -74,7 +74,16 @@
     "expeditionConcierge": "Expedition Concierge",
     "subZeroGuarantee": "Sub-Zero Guarantee",
     "subZeroGuaranteeDesc": "Every garment undergoes chamber testing down to -40°C before receiving our arctic seal.",
-    "exploreFullCollection": "Explore Full Collection"
+    "exploreFullCollection": "Explore Full Collection",
+    "notifications": "Order Notifications",
+    "notificationsLive": "Live",
+    "notificationsOffline": "Offline",
+    "markAllRead": "Mark all read",
+    "clearNotifications": "Clear",
+    "noNotificationsTitle": "No order notifications yet",
+    "noNotificationsDesc": "Real-time updates will appear here when orders are placed or updated.",
+    "viewAllOrders": "View All Orders",
+    "viewApiLogs": "API Logs"
   },
   "footer": {
     "pillar1Title": "Arctic Chamber Tested",

@@ -74,7 +74,16 @@
     "expeditionConcierge": "কনসিয়ার্জ সহায়তা",
     "subZeroGuarantee": "সাব-জিরো গ্যারান্টি",
     "subZeroGuaranteeDesc": "প্রতিটি পোশাক আমাদের আর্কটিক সিল পাওয়ার আগে -৪০°সে চেম্বারে পরীক্ষিত হয়।",
-    "exploreFullCollection": "সম্পূর্ণ কালেকশন দেখুন"
+    "exploreFullCollection": "সম্পূর্ণ কালেকশন দেখুন",
+    "notifications": "অর্ডার বিজ্ঞপ্তি",
+    "notificationsLive": "লাইভ",
+    "notificationsOffline": "অফলাইন",
+    "markAllRead": "সব পঠিত করুন",
+    "clearNotifications": "মুছুন",
+    "noNotificationsTitle": "এখনও কোনো অর্ডার বিজ্ঞপ্তি নেই",
+    "noNotificationsDesc": "নতুন অর্ডার বা স্ট্যাটাস পরিবর্তনের সাথে সাথে এখানে রিয়েল-টাইম আপডেট দেখা যাবে।",
+    "viewAllOrders": "সকল অর্ডার দেখুন",
+    "viewApiLogs": "API লগ"
   },
   "footer": {
     "pillar1Title": "আর্কটিক চেম্বারে পরীক্ষিত",

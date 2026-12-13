@@ -17,6 +17,7 @@ import { useWishlistStore } from "@/store/useWishlistStore";
 import { useI18n } from "@/i18n/I18nProvider";
 import { stripLocaleFromPath } from "@/i18n/config";
 import LanguageSwitcher from "./LanguageSwitcher";
+import NotificationBell from "./NotificationBell";
 
 const emptySubscribe = () => () => {};
 
@@ -149,6 +150,9 @@ export default function Navbar() {
               >
                 <Search className="w-5 h-5" />
               </button>
+
+              {/* Real-Time Order Notifications */}
+              <NotificationBell variant="storefront" />
 
               {/* Wishlist Link */}
               <Link

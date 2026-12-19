@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,7 +16,6 @@ import {
   Settings,
   Store,
   LogOut,
-  Search,
   X,
 } from "lucide-react";
 import { useAdminProductStore } from "@/store/useAdminProductStore";
@@ -53,7 +52,6 @@ export default function AdminSidebar({
   const { dict, localePath } = useI18n();
   const a = dict.admin;
   const productCount = useAdminProductStore((state) => state.products.length);
-  const [menuQuery, setMenuQuery] = useState("");
 
   const handleLogout = () => {
     authService.logout();
@@ -150,18 +148,6 @@ export default function AdminSidebar({
     },
   ];
 
-  const normalizedQuery = menuQuery.trim().toLowerCase();
-  const filteredSections = sections
-    .map((section) => ({
-      ...section,
-      items: normalizedQuery
-        ? section.items.filter((item) =>
-          item.label.toLowerCase().includes(normalizedQuery)
-        )
-        : section.items,
-    }))
-    .filter((section) => section.items.length > 0);
-
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4 text-slate-300">
       <div className="space-y-4">
@@ -212,7 +198,7 @@ export default function AdminSidebar({
 
         {/* Navigation Groups */}
         <nav aria-label="Admin navigation" className="space-y-5 pt-1">
-          {filteredSections.map((section) => (
+          {sections.map((section) => (
             <div key={section.title} className="space-y-1.5">
               <p className="px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">
                 {section.title}

@@ -1,5 +1,3 @@
-import { Product } from "./product";
-
 export interface CartItem {
   id: string; // unique cart item id (e.g. productId_size_color)
   productId: string;

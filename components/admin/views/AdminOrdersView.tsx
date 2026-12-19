@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { toast } from "react-toastify";
 import {
   AlertCircle,
@@ -345,13 +346,16 @@ export default function AdminOrdersView() {
                         <div className="flex items-center gap-3">
                           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
                             {primaryItemImage ? (
-                              <img
+                              <Image
                                 src={primaryItemImage}
                                 alt={order.items[0]?.name || order.order_id}
+                                fill
+                                sizes="40px"
+                                unoptimized
                                 onError={(e) => {
                                   e.currentTarget.src = FALLBACK_ORDER_IMG;
                                 }}
-                                className="h-full w-full object-cover"
+                                className="object-cover"
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center text-gray-400">

@@ -52,7 +52,6 @@ export default function AuthForm() {
   const {
     register: regRegister,
     handleSubmit: handleRegSubmit,
-    watch: regWatch,
     formState: { errors: regErrors },
   } = useForm<RegisterFormData>({
     defaultValues: {
@@ -423,8 +422,8 @@ export default function AuthForm() {
                       type={showPassword ? "text" : "password"}
                       {...regRegister("confirmPassword", {
                         required: a.confirmRequired,
-                        validate: (val) =>
-                          val === regWatch("password") || a.passwordMismatch,
+                        validate: (val, formValues) =>
+                          val === formValues.password || a.passwordMismatch,
                       })}
                       placeholder="••••••••"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono"

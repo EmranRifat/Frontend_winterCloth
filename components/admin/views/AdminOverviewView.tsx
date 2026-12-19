@@ -9,12 +9,10 @@ import {
   TrendingUp,
   AlertTriangle,
   ChevronRight,
-  Plus,
   Package,
   ArrowUpRight,
   ScrollText,
   Settings,
-  ClipboardList,
 } from "lucide-react";
 import { formatMoney } from "@/data/mockAdminData";
 import { useAdminProductStore } from "@/store/useAdminProductStore";

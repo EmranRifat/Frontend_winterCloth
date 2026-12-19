@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X, ArrowUpDown, RefreshCw, AlertCircle } from "lucide-react";
 import { Product, ProductCategory } from "@/types/product";
@@ -15,30 +15,31 @@ function ShopContent() {
   const s = dict.shop;
 
   const searchParams = useSearchParams();
-  const initialCategory = (searchParams.get("category") as ProductCategory) || "all";
-  const initialSearch = searchParams.get("search") || "";
+  const urlCategory = (searchParams.get("category") as ProductCategory) || "all";
+  const urlSearch = searchParams.get("search") || "";
+  const searchParamsKey = `${urlCategory}\0${urlSearch}`;
 
+  const [prevSearchParamsKey, setPrevSearchParamsKey] = useState(searchParamsKey);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const [filters, setFilters] = useState<FilterState & { search: string }>({
-    category: initialCategory,
+    category: urlCategory,
     gender: "all",
     maxPrice: 1500,
     inStockOnly: false,
     sortBy: "featured",
-    search: initialSearch,
+    search: urlSearch,
   });
 
-  useEffect(() => {
-    const cat = (searchParams.get("category") as ProductCategory) || "all";
-    const srch = searchParams.get("search") || "";
+  if (prevSearchParamsKey !== searchParamsKey) {
+    setPrevSearchParamsKey(searchParamsKey);
     setFilters((prev) => ({
       ...prev,
-      category: cat,
-      search: srch,
+      category: urlCategory,
+      search: urlSearch,
     }));
-  }, [searchParams]);
+  }
 
   const { products, loading, error, refetch } = useProducts({
     filters: {
